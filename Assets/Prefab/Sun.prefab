@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 9198041731965396403}
   - component: {fileID: 7706540001588300194}
   m_Layer: 0
-  m_Name: Sol
+  m_Name: Sun
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -67,7 +67,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c1f2abbf079ae244db1f2b93077dce3b, type: 2}
+  - {fileID: 2100000, guid: fea9975f020ea0a40ab6ad5bde40c754, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
