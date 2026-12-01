@@ -52,6 +52,15 @@ namespace SunsetMinecraft
         [SerializeField] private bool refreshEnvironmentLighting = true;
         [SerializeField] private float environmentRefreshInterval = 0.5f;
 
+        [Header("Night detection")]
+        [Tooltip("DayFactor below this value counts as night (0 = full night, 1 = full day).")]
+        [Range(0f, 1f)]
+        [SerializeField] private float nightBelow = 0.3f;
+
+        [Tooltip("DayFactor above this value counts as day again. Keep it higher than 'Night Below' so it does not flicker at dusk/dawn.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float dayAbove = 0.5f;
+
         private static readonly int BlendId = Shader.PropertyToID("_Blend");
 
         private float cycleTime;
@@ -60,6 +69,15 @@ namespace SunsetMinecraft
         private float originalAmbientIntensity;
         private float lastEnvironmentRefresh;
         private bool initialized;
+
+        /// <summary>1 = full day, 0 = full night.</summary>
+        public float DayFactor { get; private set; } = 1f;
+
+        /// <summary>True while it is night (with hysteresis between dusk and dawn).</summary>
+        public bool IsNight { get; private set; }
+
+        /// <summary>Fired when night starts (true) or ends (false).</summary>
+        public event System.Action<bool> NightChanged;
 
         private void OnEnable()
         {
@@ -118,6 +136,7 @@ namespace SunsetMinecraft
             fullCycleSeconds = Mathf.Max(1f, fullCycleSeconds);
             skyTransitionWidth = Mathf.Max(0.001f, skyTransitionWidth);
             lightHorizonFade = Mathf.Max(0.001f, lightHorizonFade);
+            dayAbove = Mathf.Max(dayAbove, nightBelow);
             environmentRefreshInterval = Mathf.Max(0.05f, environmentRefreshInterval);
 
             if (initialized)
@@ -158,6 +177,9 @@ namespace SunsetMinecraft
                 0f,
                 1f,
                 Mathf.InverseLerp(-skyTransitionWidth, skyTransitionWidth, sunDirection.y));
+
+            DayFactor = dayFactor;
+            UpdateNightState(dayFactor);
 
             if (runtimeSkybox != null && runtimeSkybox.HasProperty(BlendId))
             {
@@ -224,6 +246,28 @@ namespace SunsetMinecraft
                 Mathf.Lerp(nightLightIntensity, dayLightIntensity, dayFactor) *
                 horizonFade *
                 bodyVisibility;
+        }
+
+        private void UpdateNightState(float dayFactor)
+        {
+            bool night = IsNight;
+
+            if (!IsNight && dayFactor < nightBelow)
+            {
+                night = true;
+            }
+            else if (IsNight && dayFactor > dayAbove)
+            {
+                night = false;
+            }
+
+            if (night == IsNight)
+            {
+                return;
+            }
+
+            IsNight = night;
+            NightChanged?.Invoke(IsNight);
         }
 
         private Vector3 GetDirection(Transform body)

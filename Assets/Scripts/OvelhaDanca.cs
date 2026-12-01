@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using SunsetMinecraft;
 
 /// <summary>
 /// Faz a ovelha dançar girando os ossos Body, Head, Leg_FR, Leg_FL, Leg_BR, Leg_BL.
@@ -15,6 +16,12 @@ public class OvelhaDanca : MonoBehaviour
     [Range(0f, 2f)] public float intensidade = 1f;
     public bool dancando = true;
     public float suavizacao = 6f;
+
+    [Header("Dia / Noite")]
+    [Tooltip("Se ligado, a ovelha só dança quando for noite (usa o AstroDayNightCycle da cena).")]
+    public bool dancarSoDeNoite = true;
+    [Tooltip("Deixe vazio para procurar o AstroDayNightCycle na cena automaticamente.")]
+    public AstroDayNightCycle ciclo;
 
     [Header("Inverter se as patas balançarem ao contrário")]
     public bool inverterPatas = false;
@@ -39,6 +46,39 @@ public class OvelhaDanca : MonoBehaviour
         if (fl) qFL = fl.localRotation;
         if (br) qBR = br.localRotation;
         if (bl) qBL = bl.localRotation;
+    }
+
+    void OnEnable()
+    {
+        if (!dancarSoDeNoite) return;
+
+        if (ciclo == null)
+        {
+#if UNITY_2023_1_OR_NEWER
+            ciclo = FindFirstObjectByType<AstroDayNightCycle>();
+#else
+            ciclo = FindObjectOfType<AstroDayNightCycle>();
+#endif
+        }
+
+        if (ciclo == null)
+        {
+            Debug.LogWarning($"[OvelhaDanca] AstroDayNightCycle não encontrado em {name}; dançando sempre.");
+            return;
+        }
+
+        ciclo.NightChanged += AoMudarNoite;
+        dancando = ciclo.IsNight;   // já começa certo se a cena abrir de noite
+    }
+
+    void OnDisable()
+    {
+        if (ciclo != null) ciclo.NightChanged -= AoMudarNoite;
+    }
+
+    void AoMudarNoite(bool noite)
+    {
+        if (dancarSoDeNoite) dancando = noite;
     }
 
     Transform Achar(Dictionary<string, Transform> m, string n)

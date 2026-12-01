@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using SunsetMinecraft;
 
 /// <summary>
 /// Faz o bonequinho dançar girando os ossos (Hips, Spine, Head, Arm_R/L, Leg_R/L).
@@ -16,6 +17,12 @@ public class BonecoDanca : MonoBehaviour
     public bool dancando = true;
     [Tooltip("Suaviza a troca entre dançando/parado")]
     public float suavizacao = 6f;
+
+    [Header("Dia / Noite")]
+    [Tooltip("Se ligado, o boneco só dança quando for noite (usa o AstroDayNightCycle da cena).")]
+    public bool dancarSoDeNoite = true;
+    [Tooltip("Deixe vazio para procurar o AstroDayNightCycle na cena automaticamente.")]
+    public AstroDayNightCycle ciclo;
 
     [Header("Inverter se algum lado ficar errado")]
     public bool inverterBracos = false;
@@ -48,6 +55,39 @@ public class BonecoDanca : MonoBehaviour
         if (armL)  qArmL  = armL.localRotation;
         if (legR)  qLegR  = legR.localRotation;
         if (legL)  qLegL  = legL.localRotation;
+    }
+
+    void OnEnable()
+    {
+        if (!dancarSoDeNoite) return;
+
+        if (ciclo == null)
+        {
+#if UNITY_2023_1_OR_NEWER
+            ciclo = FindFirstObjectByType<AstroDayNightCycle>();
+#else
+            ciclo = FindObjectOfType<AstroDayNightCycle>();
+#endif
+        }
+
+        if (ciclo == null)
+        {
+            Debug.LogWarning($"[BonecoDanca] AstroDayNightCycle não encontrado em {name}; dançando sempre.");
+            return;
+        }
+
+        ciclo.NightChanged += AoMudarNoite;
+        dancando = ciclo.IsNight;   // já começa certo se a cena abrir de noite
+    }
+
+    void OnDisable()
+    {
+        if (ciclo != null) ciclo.NightChanged -= AoMudarNoite;
+    }
+
+    void AoMudarNoite(bool noite)
+    {
+        if (dancarSoDeNoite) dancando = noite;
     }
 
     Transform Achar(Dictionary<string, Transform> m, string nome)
